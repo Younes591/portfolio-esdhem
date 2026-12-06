@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b2c">
+  <meta name="description" content="Contacter Younes Chihani : demande de cours, de coaching ou offre d'emploi.">
+  <title>Contact · Younes Chihani</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap navigation">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true">✳</span><span>Younes Chihani</span></a>
+      <nav aria-label="Navigation principale">
+        <a href="index.html#parcours">Parcours</a>
+        <a href="index.html#themes">Thèmes</a>
+        <a href="index.html">Retour à l'accueil</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenu" class="contact contact-page">
+    <div class="section wrap contact-grid">
+      <header class="section-heading">
+        <p class="kicker">Contact</p>
+        <h2>Parlons de<br>votre demande.</h2>
+        <p>Cours (contrôle de gestion, Excel, économie-gestion, finance), coaching de 30 minutes ou offre de stage, CDD ou CDI.</p>
+        <div class="workflow"><span aria-hidden="true">✳</span><div><strong>Traitement avec n8n</strong><p>Votre demande est transmise à mon workflow n8n. Une référence de suivi s'affiche après l'envoi.</p></div></div>
+      </header>
+
+      <form id="demande" novalidate>
+        <p class="form-note">Les champs marqués * sont obligatoires. N'indiquez aucune donnée sensible.</p>
+        <div class="form-row">
+          <label for="nom">Nom complet *<input id="nom" name="nom" autocomplete="name" minlength="2" maxlength="80" required></label>
+          <label for="email">Adresse e-mail *<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        </div>
+        <label for="organisation">Organisation (facultatif)<input id="organisation" name="organisation" maxlength="120" placeholder="Entreprise, école…"></label>
+        <label for="message">Votre message *<textarea id="message" name="message" rows="5" minlength="10" maxlength="1500" placeholder="Votre besoin, votre niveau, le poste proposé…" required></textarea></label>
+        <div class="choices">
+          <label for="date_souhaitee">Date souhaitée (coaching)<input id="date_souhaitee" name="date_souhaitee" type="date"></label>
+          <label for="heure_souhaitee">Heure souhaitée
+            <select id="heure_souhaitee" name="heure_souhaitee">
+              <option value="">Non précisée</option>
+              <option>09:00</option><option>12:30</option><option>17:00</option><option>18:00</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="button primary" id="envoyer">Envoyer ma demande</button>
+        <p id="retour" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+  <footer><div class="wrap footer-row"><a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true">✳</span>Younes Chihani</a><span>L2 ESDHEM · TDE</span><a href="index.html">Retour à l'accueil</a></div></footer>
+
+  <script>
+    // URL de production du Webhook n8n (workflow « TP Portfolio – Page de contact »).
+    const WEBHOOK_URL = "https://younes28.app.n8n.cloud/webhook/portfolio-contact";
+
+    const form = document.getElementById("demande");
+    const button = document.getElementById("envoyer");
+    const retour = document.getElementById("retour");
+
+    function afficher(texte, classe, reference) {
+      retour.textContent = "";
+      retour.className = classe;
+      retour.append(document.createTextNode(texte));
+      if (reference) {
+        retour.append(document.createElement("br"));
+        const span = document.createElement("span");
+        span.className = "ref";
+        span.textContent = "Référence : " + reference;
+        retour.append(span);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      button.disabled = true;
+      afficher("Envoi en cours…", "");
+      const corps = new URLSearchParams();
+      for (const champ of ["nom", "email", "organisation", "message", "date_souhaitee", "heure_souhaitee"]) {
+        corps.append(champ, form.elements[champ].value.trim());
+      }
+      try {
+        const reponse = await fetch(WEBHOOK_URL, { method: "POST", body: corps });
+        const donnees = await reponse.json().catch(() => ({}));
+        if (reponse.ok && donnees.ref) {
+          afficher(donnees.message || "Merci, votre demande a bien été reçue.", "status-ok", donnees.ref);
+          form.reset();
+        } else {
+          afficher(donnees.message || "Votre demande n'a pas pu être enregistrée. Vérifiez les champs et réessayez.", "status-error");
+        }
+      } catch {
+        afficher("L'envoi a échoué (connexion ou serveur). Votre message est toujours dans le formulaire.", "status-error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
